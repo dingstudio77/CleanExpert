@@ -13,10 +13,13 @@ let isSigningIn = false;
 export const signInWithGoogle = async () => {
   if (isSigningIn) return;
   isSigningIn = true;
+  console.log("Starting Google sign-in process...");
   try {
     const result = await signInWithPopup(auth, googleProvider);
+    console.log("Sign-in successful:", result.user.email);
     return result.user;
   } catch (error: any) {
+    console.error("Error signing in with Google:", error.code, error.message);
     // Ignore cancelled popup request errors as they are usually user-initiated
     if (error.code === 'auth/cancelled-popup-request') {
       console.log("Sign-in request was cancelled by a newer request.");
@@ -26,7 +29,9 @@ export const signInWithGoogle = async () => {
       console.log("Sign-in popup was closed by the user.");
       return;
     }
-    console.error("Error signing in with Google:", error);
+    if (error.code === 'auth/unauthorized-domain') {
+      console.error("This domain is not authorized in the Firebase console. Please add your App URL to the Authorized Domains list.");
+    }
     throw error;
   } finally {
     isSigningIn = false;
