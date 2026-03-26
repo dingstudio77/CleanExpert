@@ -1,0 +1,39 @@
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css');
+@import "tailwindcss";
+
+@theme {
+  --color-mint-50: #f0fdfa;
+  --color-mint-100: #ccfbf1;
+  --color-mint-200: #99f6e4;
+  --color-mint-500: #14b8a6;
+  --color-mint-600: #0d9488;
+  --color-mint-700: #0f766e;
+  
+  --font-sans: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, 'Helvetica Neue', 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', sans-serif;
+}
+
+@layer base {
+  body {
+    @apply antialiased text-slate-900;
+  }
+}
+
+.react-datepicker {
+  @apply border-none shadow-xl rounded-3xl p-4 font-sans;
+  border: none !important;
+}
+
+.react-datepicker__header {
+  @apply bg-white border-none;
+  background-color: white !important;
+  border: none !important;
+}
+
+.react-datepicker__day--selected {
+  @apply bg-mint-500 rounded-lg;
+  background-color: #14b8a6 !important;
+}
+
+.react-datepicker__day:hover {
+  @apply bg-mint-50 rounded-lg;
+}

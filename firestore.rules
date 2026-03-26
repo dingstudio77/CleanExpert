@@ -1,0 +1,100 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    // Collection: users
+    // Document ID: {userId}
+    // Fields:
+    //   - uid: string (required)
+    //   - email: string (required, format: email)
+    //   - displayName: string (optional)
+    //   - photoURL: string (optional)
+    //   - role: string (required, enum: ['admin', 'client'])
+    //   - createdAt: string (required, format: date-time)
+    //
+    // Collection: bookings
+    // Document ID: {bookingId}
+    // Fields:
+    //   - userId: string (required)
+    //   - serviceType: string (required, enum: ['move-in', 'move-out', 'regular', 'deep'])
+    //   - date: string (required, format: date)
+    //   - time: string (required)
+    //   - address: string (required)
+    //   - size: string (required)
+    //   - notes: string (optional)
+    //   - status: string (required, enum: ['pending', 'confirmed', 'completed', 'cancelled'])
+    //   - createdAt: string (required, format: date-time)
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "dingstudio77@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidDate(dateStr) {
+      return dateStr is string && dateStr.matches("^\\d{4}-\\d{2}-\\d{2}$");
+    }
+
+    function isValidDateTime(dateTimeStr) {
+      return dateTimeStr is string && dateTimeStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+    function isValidUser(data) {
+      return data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'role', 'createdAt']) &&
+             data.uid is string && data.uid.size() > 0 &&
+             isValidEmail(data.email) &&
+             data.role in ['admin', 'client'] &&
+             isValidDateTime(data.createdAt);
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll(['userId', 'serviceType', 'date', 'time', 'address', 'size', 'status', 'createdAt']) &&
+             data.keys().hasOnly(['userId', 'serviceType', 'date', 'time', 'address', 'size', 'notes', 'status', 'createdAt']) &&
+             data.userId is string &&
+             data.serviceType in ['move-in', 'move-out', 'regular', 'deep'] &&
+             isValidDate(data.date) &&
+             data.time is string &&
+             data.address is string && data.address.size() > 0 &&
+             data.size is string &&
+             data.status in ['pending', 'confirmed', 'completed', 'cancelled'] &&
+             isValidDateTime(data.createdAt);
+    }
+
+    // ===============================================================
+    // Match Rules
+    // ===============================================================
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isAuthenticated() && isValidUser(request.resource.data) && (isOwner(userId) && request.resource.data.role == 'client' || isAdmin());
+      allow update: if isAuthenticated() && isValidUser(request.resource.data) && (isOwner(userId) && request.resource.data.role == resource.data.role || isAdmin());
+    }
+
+    match /bookings/{bookingId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && isValidBooking(request.resource.data) && (request.resource.data.userId == request.auth.uid || isAdmin());
+      allow update: if isAuthenticated() && isValidBooking(request.resource.data) && (resource.data.userId == request.auth.uid && request.resource.data.userId == resource.data.userId || isAdmin());
+      allow delete: if isAdmin();
+    }
+  }
+}
